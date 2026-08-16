@@ -10,14 +10,14 @@ final class CountdownTimer
 
 	CountdownTimer(long remainingMillis)
 	{
-		this.remainingMillis = Math.max(0L, Math.min(STARTING_MILLIS, remainingMillis));
+		this.remainingMillis = Math.max(0L, remainingMillis);
 	}
 
 	synchronized void start(long nowMillis)
 	{
 		if (!running)
 		{
-			deadlineMillis = nowMillis + remainingMillis;
+			deadlineMillis = saturatedAdd(nowMillis, remainingMillis);
 			running = true;
 		}
 	}
@@ -28,17 +28,47 @@ final class CountdownTimer
 		running = false;
 	}
 
-	synchronized void reset(long nowMillis)
+	synchronized void reset(long startingMillis, long nowMillis)
 	{
-		remainingMillis = STARTING_MILLIS;
+		remainingMillis = Math.max(0L, startingMillis);
 		if (running)
 		{
-			deadlineMillis = nowMillis + STARTING_MILLIS;
+			deadlineMillis = saturatedAdd(nowMillis, remainingMillis);
+		}
+	}
+
+	synchronized void reset(long nowMillis)
+	{
+		reset(STARTING_MILLIS, nowMillis);
+	}
+
+	synchronized void add(long amountMillis, long nowMillis)
+	{
+		long currentMillis = getRemainingMillis(nowMillis);
+		remainingMillis = saturatedAdd(currentMillis, Math.max(0L, amountMillis));
+		if (running)
+		{
+			deadlineMillis = saturatedAdd(nowMillis, remainingMillis);
+		}
+	}
+
+	synchronized void subtract(long amountMillis, long nowMillis)
+	{
+		long currentMillis = getRemainingMillis(nowMillis);
+		remainingMillis = Math.max(0L, currentMillis - Math.max(0L, amountMillis));
+		if (running)
+		{
+			deadlineMillis = saturatedAdd(nowMillis, remainingMillis);
 		}
 	}
 
 	synchronized long getRemainingMillis(long nowMillis)
 	{
 		return running ? Math.max(0L, deadlineMillis - nowMillis) : remainingMillis;
+	}
+
+	private static long saturatedAdd(long left, long right)
+	{
+		return Long.MAX_VALUE - left < right ? Long.MAX_VALUE : left + right;
 	}
 }

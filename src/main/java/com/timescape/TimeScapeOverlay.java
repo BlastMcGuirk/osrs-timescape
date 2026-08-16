@@ -33,8 +33,14 @@ final class TimeScapeOverlay extends Overlay
 	@Override
 	public Dimension render(Graphics2D graphics)
 	{
+		TimeScapeStatus status = plugin.getStatus();
+		if (status == TimeScapeStatus.UNINITIALIZED)
+		{
+			return null;
+		}
+
 		long remainingMillis = plugin.getRemainingMillis();
-		if (remainingMillis == 0L)
+		if (status == TimeScapeStatus.EXPIRED)
 		{
 			return renderExpired(graphics);
 		}
