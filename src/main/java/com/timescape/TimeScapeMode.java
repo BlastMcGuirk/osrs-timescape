@@ -1,63 +1,45 @@
 package com.timescape;
 
-enum TimeScapeMode
-{
-	NORMAL("Normal", 120, 5, 15, 5, 30),
-	HARDMODE("Hardmode", 60, 3, 10, 3, 45),
-	IMPOSSIBLE("Impossible", 30, 1, 5, 1, 60);
+enum TimeScapeMode {
+	NORMAL("Normal", 120, 60, 30),
+	HARDMODE("Hardmode", 60, 45, 45),
+	IMPOSSIBLE("Impossible", 30, 30, 60);
+
+	static final int XP_REWARD_INTERVAL = 1_000;
 
 	private static final long MILLIS_PER_MINUTE = 60_000L;
+	private static final long MILLIS_PER_SECOND = 1_000L;
 
 	private final String displayName;
 	private final long startingMillis;
-	private final long levelRewardMillis;
-	private final long questPointRewardMillis;
-	private final long collectionRewardMillis;
+	private final long xpRewardMillis;
 	private final long deathPenaltyMillis;
 
 	TimeScapeMode(
-		String displayName,
-		long startingMinutes,
-		long levelRewardMinutes,
-		long questPointRewardMinutes,
-		long collectionRewardMinutes,
-		long deathPenaltyMinutes)
-	{
+			String displayName,
+			long startingMinutes,
+			long xpRewardSeconds,
+			long deathPenaltyMinutes) {
 		this.displayName = displayName;
 		this.startingMillis = startingMinutes * MILLIS_PER_MINUTE;
-		this.levelRewardMillis = levelRewardMinutes * MILLIS_PER_MINUTE;
-		this.questPointRewardMillis = questPointRewardMinutes * MILLIS_PER_MINUTE;
-		this.collectionRewardMillis = collectionRewardMinutes * MILLIS_PER_MINUTE;
+		this.xpRewardMillis = xpRewardSeconds * MILLIS_PER_SECOND;
 		this.deathPenaltyMillis = deathPenaltyMinutes * MILLIS_PER_MINUTE;
 	}
 
-	String getDisplayName()
-	{
+	String getDisplayName() {
 		return displayName;
 	}
 
-	long getStartingMillis()
-	{
+	long getStartingMillis() {
 		return startingMillis;
 	}
 
-	long getLevelRewardMillis()
-	{
-		return levelRewardMillis;
+	// Time granted per XP_REWARD_INTERVAL experience earned.
+	long getXpRewardMillis() {
+		return xpRewardMillis;
 	}
 
-	long getQuestPointRewardMillis()
-	{
-		return questPointRewardMillis;
-	}
-
-	long getCollectionRewardMillis()
-	{
-		return collectionRewardMillis;
-	}
-
-	long getDeathPenaltyMillis()
-	{
+	long getDeathPenaltyMillis() {
 		return deathPenaltyMillis;
 	}
 }

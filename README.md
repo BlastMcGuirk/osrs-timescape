@@ -5,16 +5,16 @@ login, choose a mode from the RuneLite sidebar. The countdown advances only
 while that account is logged in and is saved separately for each RuneScape
 profile.
 
-| Mode | Starting time | Level-up | Quest point | Collection unlock | Death |
-| --- | ---: | ---: | ---: | ---: | ---: |
-| Normal | 120 min | +5 min | +15 min | +5 min | -30 min |
-| Hardmode | 60 min | +3 min | +10 min | +3 min | -45 min |
-| Impossible | 30 min | +1 min | +5 min | +1 min | -60 min |
+| Mode       | Starting time | Per 1,000 XP |   Death |
+| ---------- | ------------: | -----------: | ------: |
+| Normal     |       120 min |      +60 sec | -30 min |
+| Hardmode   |        60 min |      +45 sec | -45 min |
+| Impossible |        30 min |      +30 sec | -60 min |
 
-Progress is measured from the moment a mode is selected, so existing levels,
-quest points, and collection log entries do not grant historical time. Rewards
-can increase the timer beyond its starting value. Once time reaches zero, the
-run expires and no further rewards are granted.
+Only experience earned while logged in with an active run grants time, so
+existing experience does not award historical time. Rewards can increase the
+timer beyond its starting value. Once time reaches zero, the run expires and no
+further rewards are granted.
 
 An expired run blocks walking and normal game interactions locally while
 leaving RuneLite controls and logout available. The plugin does not inject

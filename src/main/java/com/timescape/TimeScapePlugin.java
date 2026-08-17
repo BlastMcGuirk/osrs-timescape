@@ -17,8 +17,6 @@ import net.runelite.api.events.ActorDeath;
 import net.runelite.api.events.GameStateChanged;
 import net.runelite.api.events.MenuOptionClicked;
 import net.runelite.api.events.StatChanged;
-import net.runelite.api.events.VarbitChanged;
-import net.runelite.api.gameval.VarPlayerID;
 import net.runelite.client.callback.ClientThread;
 import net.runelite.client.config.ConfigManager;
 import net.runelite.client.eventbus.Subscribe;
@@ -30,13 +28,9 @@ import net.runelite.client.ui.NavigationButton;
 import net.runelite.client.ui.overlay.OverlayManager;
 
 @Slf4j
-@PluginDescriptor(
-	name = "TimeScape",
-	description = "A countdown to your character's death",
-	tags = {"timer", "countdown", "timescape"}
-)
-public class TimeScapePlugin extends Plugin
-{
+@PluginDescriptor(name = "TimeScape", description = "A countdown to your character's death", tags = { "timer",
+		"countdown", "timescape" })
+public class TimeScapePlugin extends Plugin {
 	private static final long CHECKPOINT_INTERVAL_MILLIS = 30_000L;
 
 	@Inject
@@ -66,26 +60,28 @@ public class TimeScapePlugin extends Plugin
 	private String activeProfileKey;
 	private long lastCheckpointMillis;
 	private boolean expiredPersisted;
+	private final Map<Skill, Integer> lastSkillXp = new EnumMap<>(Skill.class);
+	private int unrewardedXp;
+	private volatile boolean loggedIn;
 
 	@Override
-	protected void startUp()
-	{
+	protected void startUp() {
 		stateStore = new TimeScapeStateStore(configManager);
 		countdownTimer = new CountdownTimer(0L);
 		panel = new TimeScapePanel(
-			mode -> clientThread.invoke(() -> selectMode(mode)),
-			() -> clientThread.invoke(this::resetAccount));
+				mode -> clientThread.invoke(() -> selectMode(mode)),
+				() -> clientThread.invoke(this::resetAccount));
 		navigationButton = NavigationButton.builder()
-			.tooltip("TimeScape")
-			.icon(createNavigationIcon())
-			.priority(5)
-			.panel(panel)
-			.build();
+				.tooltip("TimeScape")
+				.icon(createNavigationIcon())
+				.priority(5)
+				.panel(panel)
+				.build();
 
 		overlayManager.add(overlay);
 		clientToolbar.addNavigation(navigationButton);
-		if (client.getGameState() == GameState.LOGGED_IN)
-		{
+		loggedIn = client.getGameState() == GameState.LOGGED_IN;
+		if (loggedIn) {
 			loadCurrentAccount();
 		}
 
@@ -96,52 +92,42 @@ public class TimeScapePlugin extends Plugin
 	}
 
 	@Override
-	protected void shutDown()
-	{
-		if (displayTimer != null)
-		{
+	protected void shutDown() {
+		if (displayTimer != null) {
 			displayTimer.stop();
 		}
-		if (countdownTimer != null)
-		{
+		if (countdownTimer != null) {
 			countdownTimer.pause(System.currentTimeMillis());
 			persistState();
 		}
 		overlayManager.remove(overlay);
-		if (navigationButton != null)
-		{
+		if (navigationButton != null) {
 			clientToolbar.removeNavigation(navigationButton);
 		}
 		log.debug("TimeScape stopped");
 	}
 
 	@Subscribe
-	public void onGameStateChanged(GameStateChanged event)
-	{
+	public void onGameStateChanged(GameStateChanged event) {
 		long nowMillis = System.currentTimeMillis();
-		if (event.getGameState() == GameState.LOGGED_IN)
-		{
-			if (!Objects.equals(configManager.getRSProfileKey(), activeProfileKey))
-			{
+		if (event.getGameState() == GameState.LOGGED_IN) {
+			loggedIn = true;
+			if (!Objects.equals(configManager.getRSProfileKey(), activeProfileKey)) {
 				loadCurrentAccount();
-			}
-			else if (getStatus() == TimeScapeStatus.ACTIVE)
-			{
+			} else if (getStatus() == TimeScapeStatus.ACTIVE) {
 				countdownTimer.start(nowMillis);
 			}
-		}
-		else
-		{
+		} else {
+			loggedIn = false;
 			countdownTimer.pause(nowMillis);
 			persistState();
 		}
+		refreshDisplay();
 	}
 
 	@Subscribe
-	public void onRuneScapeProfileChanged(RuneScapeProfileChanged event)
-	{
-		if (client.getGameState() == GameState.LOGGED_IN && event.getNewProfile() != null)
-		{
+	public void onRuneScapeProfileChanged(RuneScapeProfileChanged event) {
+		if (client.getGameState() == GameState.LOGGED_IN && event.getNewProfile() != null) {
 			countdownTimer.pause(System.currentTimeMillis());
 			persistState();
 			loadCurrentAccount();
@@ -149,42 +135,27 @@ public class TimeScapePlugin extends Plugin
 	}
 
 	@Subscribe
-	public void onStatChanged(StatChanged event)
-	{
-		if (getStatus() != TimeScapeStatus.ACTIVE)
-		{
+	public void onStatChanged(StatChanged event) {
+		Integer previousXp = lastSkillXp.put(event.getSkill(), event.getXp());
+		if (previousXp == null || event.getXp() <= previousXp || getStatus() != TimeScapeStatus.ACTIVE) {
 			return;
 		}
 
-		int levelsGained = accountState.recordSkillLevel(event.getSkill(), event.getLevel());
-		applyReward(levelsGained, accountState.getMode().getLevelRewardMillis());
-	}
-
-	@Subscribe
-	public void onVarbitChanged(VarbitChanged event)
-	{
-		if (getStatus() != TimeScapeStatus.ACTIVE)
-		{
+		unrewardedXp += event.getXp() - previousXp;
+		int intervals = unrewardedXp / TimeScapeMode.XP_REWARD_INTERVAL;
+		if (intervals <= 0) {
 			return;
 		}
 
-		if (event.getVarpId() == VarPlayerID.QP)
-		{
-			int pointsGained = accountState.recordQuestPoints(client.getVarpValue(VarPlayerID.QP));
-			applyReward(pointsGained, accountState.getMode().getQuestPointRewardMillis());
-		}
-		else if (event.getVarpId() == VarPlayerID.COLLECTION_COUNT)
-		{
-			int unlocks = accountState.recordCollectionCount(client.getVarpValue(VarPlayerID.COLLECTION_COUNT));
-			applyReward(unlocks, accountState.getMode().getCollectionRewardMillis());
-		}
+		unrewardedXp -= intervals * TimeScapeMode.XP_REWARD_INTERVAL;
+		countdownTimer.add(intervals * accountState.getMode().getXpRewardMillis(), System.currentTimeMillis());
+		persistState();
+		refreshDisplay();
 	}
 
 	@Subscribe
-	public void onActorDeath(ActorDeath event)
-	{
-		if (event.getActor() == client.getLocalPlayer() && getStatus() == TimeScapeStatus.ACTIVE)
-		{
+	public void onActorDeath(ActorDeath event) {
+		if (event.getActor() == client.getLocalPlayer() && getStatus() == TimeScapeStatus.ACTIVE) {
 			countdownTimer.subtract(accountState.getMode().getDeathPenaltyMillis(), System.currentTimeMillis());
 			persistState();
 			refreshDisplay();
@@ -192,64 +163,53 @@ public class TimeScapePlugin extends Plugin
 	}
 
 	@Subscribe
-	public void onMenuOptionClicked(MenuOptionClicked event)
-	{
+	public void onMenuOptionClicked(MenuOptionClicked event) {
 		if (getStatus() == TimeScapeStatus.EXPIRED
-			&& TimeScapeInteractionGuard.shouldBlock(event.getMenuAction(), event.getParam1()))
-		{
+				&& TimeScapeInteractionGuard.shouldBlock(event.getMenuAction(), event.getParam1())) {
 			event.consume();
 		}
 	}
 
-	long getRemainingMillis()
-	{
+	long getRemainingMillis() {
 		return countdownTimer == null ? 0L
-			: countdownTimer.getRemainingMillis(System.currentTimeMillis());
+				: countdownTimer.getRemainingMillis(System.currentTimeMillis());
 	}
 
-	TimeScapeStatus getStatus()
-	{
+	TimeScapeStatus getStatus() {
 		return accountState.getStatus(getRemainingMillis());
 	}
 
-	private void refreshDisplay()
-	{
+	private void refreshDisplay() {
 		long remainingMillis = getRemainingMillis();
 		TimeScapeStatus status = accountState.getStatus(remainingMillis);
-		if (panel != null)
-		{
-			SwingUtilities.invokeLater(() -> panel.update(accountState.getMode(), status, remainingMillis));
+		if (panel != null) {
+			SwingUtilities.invokeLater(() -> panel.update(loggedIn, accountState.getMode(), status, remainingMillis));
 		}
-		if (status == TimeScapeStatus.EXPIRED && !expiredPersisted)
-		{
+		if (status == TimeScapeStatus.EXPIRED && !expiredPersisted) {
 			expiredPersisted = true;
 			persistState();
-		}
-		else if (status == TimeScapeStatus.ACTIVE
-			&& System.currentTimeMillis() - lastCheckpointMillis >= CHECKPOINT_INTERVAL_MILLIS)
-		{
+		} else if (status == TimeScapeStatus.ACTIVE
+				&& System.currentTimeMillis() - lastCheckpointMillis >= CHECKPOINT_INTERVAL_MILLIS) {
 			persistState();
 		}
 	}
 
-	private void loadCurrentAccount()
-	{
+	private void loadCurrentAccount() {
 		String profileKey = configManager.getRSProfileKey();
-		if (profileKey == null)
-		{
+		if (profileKey == null) {
 			return;
 		}
 
 		activeProfileKey = profileKey;
+		lastSkillXp.clear();
+		unrewardedXp = 0;
 		TimeScapeStateStore.StoredState storedState = stateStore.load(profileKey);
 		accountState = storedState.getAccountState();
 		long remainingMillis = storedState.getRemainingMillis();
-		if (accountState.getMode() == null)
-		{
+		if (accountState.getMode() == null) {
 			Long legacyRemainingMillis = stateStore.getLegacyRemainingMillis();
-			if (legacyRemainingMillis != null)
-			{
-				accountState = createActiveState(TimeScapeMode.NORMAL);
+			if (legacyRemainingMillis != null) {
+				accountState = TimeScapeAccountState.active(TimeScapeMode.NORMAL);
 				remainingMillis = legacyRemainingMillis;
 				countdownTimer = new CountdownTimer(remainingMillis);
 				persistState();
@@ -259,83 +219,47 @@ public class TimeScapePlugin extends Plugin
 
 		countdownTimer = new CountdownTimer(remainingMillis);
 		expiredPersisted = remainingMillis == 0L && accountState.getMode() != null;
-		if (getStatus() == TimeScapeStatus.ACTIVE)
-		{
+		if (getStatus() == TimeScapeStatus.ACTIVE) {
 			countdownTimer.start(System.currentTimeMillis());
-		}
-		else if (getStatus() == TimeScapeStatus.UNINITIALIZED)
-		{
+		} else if (getStatus() == TimeScapeStatus.UNINITIALIZED) {
 			SwingUtilities.invokeLater(() -> clientToolbar.openPanel(navigationButton));
 		}
 		refreshDisplay();
 	}
 
-	private void selectMode(TimeScapeMode mode)
-	{
-		if (client.getGameState() != GameState.LOGGED_IN || accountState.getMode() != null)
-		{
+	private void selectMode(TimeScapeMode mode) {
+		if (client.getGameState() != GameState.LOGGED_IN || accountState.getMode() != null) {
 			return;
 		}
 
-		accountState = createActiveState(mode);
+		accountState = TimeScapeAccountState.active(mode);
 		countdownTimer = new CountdownTimer(mode.getStartingMillis());
 		countdownTimer.start(System.currentTimeMillis());
 		expiredPersisted = false;
+		unrewardedXp = 0;
 		persistState();
 		refreshDisplay();
 	}
 
-	private TimeScapeAccountState createActiveState(TimeScapeMode mode)
-	{
-		Map<Skill, Integer> skillLevels = new EnumMap<>(Skill.class);
-		for (Skill skill : Skill.values())
-		{
-			skillLevels.put(skill, client.getRealSkillLevel(skill));
-		}
-		return TimeScapeAccountState.active(
-			mode,
-			skillLevels,
-			client.getVarpValue(VarPlayerID.QP),
-			client.getVarpValue(VarPlayerID.COLLECTION_COUNT));
-	}
-
-	private void resetAccount()
-	{
+	private void resetAccount() {
 		countdownTimer.pause(System.currentTimeMillis());
 		stateStore.clear(activeProfileKey);
 		accountState = TimeScapeAccountState.uninitialized();
 		countdownTimer = new CountdownTimer(0L);
 		expiredPersisted = false;
+		unrewardedXp = 0;
 		refreshDisplay();
 	}
 
-	private void applyReward(int count, long rewardMillis)
-	{
-		if (count > 0)
-		{
-			countdownTimer.add(saturatedMultiply(count, rewardMillis), System.currentTimeMillis());
-		}
-		persistState();
-		refreshDisplay();
-	}
-
-	private void persistState()
-	{
-		if (stateStore == null || activeProfileKey == null || accountState.getMode() == null)
-		{
+	private void persistState() {
+		if (stateStore == null || activeProfileKey == null || accountState.getMode() == null) {
 			return;
 		}
 		stateStore.save(activeProfileKey, accountState, getRemainingMillis());
 		lastCheckpointMillis = System.currentTimeMillis();
 	}
 
-	private static long saturatedMultiply(int count, long value)
-	{
-		return count > 0 && value > Long.MAX_VALUE / count ? Long.MAX_VALUE : count * value;
-	}
-
-	private static BufferedImage createNavigationIcon()
-	{
+	private static BufferedImage createNavigationIcon() {
 		BufferedImage icon = new BufferedImage(16, 16, BufferedImage.TYPE_INT_ARGB);
 		Graphics2D graphics = icon.createGraphics();
 		graphics.setColor(new Color(190, 145, 55));
