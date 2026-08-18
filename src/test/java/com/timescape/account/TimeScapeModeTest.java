@@ -1,4 +1,4 @@
-package com.timescape;
+package com.timescape.account;
 
 import org.junit.Test;
 

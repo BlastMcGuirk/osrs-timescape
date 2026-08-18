@@ -1,4 +1,4 @@
-package com.timescape;
+package com.timescape.item;
 
 import com.google.gson.Gson;
 import com.google.gson.reflect.TypeToken;
@@ -15,7 +15,11 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 
-final class ItemCatalog {
+/**
+ * Loads, validates, indexes, and searches the bundled TimeScape item
+ * definitions.
+ */
+public final class ItemCatalog {
     private static final Type ITEM_LIST_TYPE = new TypeToken<List<TimeScapeItem>>() {
     }.getType();
 
@@ -37,7 +41,8 @@ final class ItemCatalog {
         this.itemsById = Collections.unmodifiableMap(indexedItems);
     }
 
-    static ItemCatalog load(Gson gson) {
+    /** Loads the catalog from the bundled {@code items.json} resource. */
+    public static ItemCatalog load(Gson gson) {
         InputStream stream = ItemCatalog.class.getResourceAsStream("/items.json");
         if (stream == null) {
             throw new IllegalStateException("Missing items.json");
@@ -62,11 +67,12 @@ final class ItemCatalog {
         return items;
     }
 
-    TimeScapeItem findById(int itemId) {
+    /** Finds an item by either its canonical ID or any listed variation ID. */
+    public TimeScapeItem findById(int itemId) {
         return itemsById.get(itemId);
     }
 
-    List<TimeScapeItem> search(String query) {
+    public List<TimeScapeItem> search(String query) {
         String normalizedQuery = query == null ? "" : query.trim().toLowerCase(Locale.ENGLISH);
         if (normalizedQuery.isEmpty()) {
             return items;

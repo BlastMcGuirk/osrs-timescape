@@ -1,11 +1,14 @@
-package com.timescape;
+package com.timescape.account;
 
-enum TimeScapeMode {
+/**
+ * Defines the starting time, XP reward, and death penalty for each difficulty.
+ */
+public enum TimeScapeMode {
 	NORMAL("Normal", 120, 60, 30),
 	HARDMODE("Hardmode", 60, 45, 45),
 	IMPOSSIBLE("Impossible", 30, 30, 60);
 
-	static final int XP_REWARD_INTERVAL = 1_000;
+	public static final int XP_REWARD_INTERVAL = 1_000;
 
 	private static final long MILLIS_PER_MINUTE = 60_000L;
 	private static final long MILLIS_PER_SECOND = 1_000L;
@@ -26,20 +29,22 @@ enum TimeScapeMode {
 		this.deathPenaltyMillis = deathPenaltyMinutes * MILLIS_PER_MINUTE;
 	}
 
-	String getDisplayName() {
+	public String getDisplayName() {
 		return displayName;
 	}
 
-	long getStartingMillis() {
+	public long getStartingMillis() {
 		return startingMillis;
 	}
 
-	// Time granted per XP_REWARD_INTERVAL experience earned.
-	long getXpRewardMillis() {
+	/**
+	 * Returns the time granted per {@link #XP_REWARD_INTERVAL} experience earned.
+	 */
+	public long getXpRewardMillis() {
 		return xpRewardMillis;
 	}
 
-	long getDeathPenaltyMillis() {
+	public long getDeathPenaltyMillis() {
 		return deathPenaltyMillis;
 	}
 }

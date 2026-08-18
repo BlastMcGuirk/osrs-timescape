@@ -1,31 +1,36 @@
-package com.timescape;
+package com.timescape.account;
 
-final class TimeScapeAccountState {
+/** Represents whether a profile has selected a TimeScape mode. */
+public final class TimeScapeAccountState {
 	private final TimeScapeMode mode;
 
 	private TimeScapeAccountState(TimeScapeMode mode) {
 		this.mode = mode;
 	}
 
-	static TimeScapeAccountState uninitialized() {
+	public static TimeScapeAccountState uninitialized() {
 		return new TimeScapeAccountState(null);
 	}
 
-	static TimeScapeAccountState active(TimeScapeMode mode) {
+	public static TimeScapeAccountState active(TimeScapeMode mode) {
 		if (mode == null) {
 			throw new IllegalArgumentException("mode is required");
 		}
 		return new TimeScapeAccountState(mode);
 	}
 
-	TimeScapeStatus getStatus(long remainingMillis) {
+	/**
+	 * Derives the current status from mode selection and the remaining time
+	 * balance.
+	 */
+	public TimeScapeStatus getStatus(long remainingMillis) {
 		if (mode == null) {
 			return TimeScapeStatus.UNINITIALIZED;
 		}
 		return remainingMillis == 0L ? TimeScapeStatus.EXPIRED : TimeScapeStatus.ACTIVE;
 	}
 
-	TimeScapeMode getMode() {
+	public TimeScapeMode getMode() {
 		return mode;
 	}
 }

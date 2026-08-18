@@ -1,4 +1,4 @@
-package com.timescape;
+package com.timescape.interaction;
 
 import net.runelite.api.MenuAction;
 import net.runelite.api.gameval.InterfaceID;

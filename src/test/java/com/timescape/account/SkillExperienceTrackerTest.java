@@ -1,4 +1,4 @@
-package com.timescape;
+package com.timescape.account;
 
 import net.runelite.api.Skill;
 import org.junit.Test;

@@ -1,4 +1,4 @@
-package com.timescape;
+package com.timescape.account;
 
 import java.util.Collections;
 import java.util.Set;
@@ -6,7 +6,11 @@ import java.util.TreeSet;
 import java.util.stream.Collectors;
 import net.runelite.client.config.ConfigManager;
 
-final class TimeScapeStateStore {
+/**
+ * Persists each RuneScape profile's mode, timer balance, and purchased item
+ * IDs.
+ */
+public final class TimeScapeStateStore {
 	static final String CONFIG_GROUP = "timescape";
 
 	private static final String MODE_KEY = "mode";
@@ -15,11 +19,15 @@ final class TimeScapeStateStore {
 
 	private final ConfigManager configManager;
 
-	TimeScapeStateStore(ConfigManager configManager) {
+	public TimeScapeStateStore(ConfigManager configManager) {
 		this.configManager = configManager;
 	}
 
-	StoredState load(String profileKey) {
+	/**
+	 * Loads a profile and supplies migration defaults for settings saved by older
+	 * versions.
+	 */
+	public StoredState load(String profileKey) {
 		TimeScapeMode mode = configManager.getConfiguration(CONFIG_GROUP, profileKey, MODE_KEY, TimeScapeMode.class);
 		if (mode == null) {
 			return new StoredState(TimeScapeAccountState.uninitialized(), 0L, Collections.emptySet());
@@ -33,7 +41,8 @@ final class TimeScapeStateStore {
 				decodePurchasedItems(purchasedItems));
 	}
 
-	void save(String profileKey, TimeScapeAccountState state, long remainingMillis, Set<Integer> purchasedItems) {
+	public void save(String profileKey, TimeScapeAccountState state, long remainingMillis,
+			Set<Integer> purchasedItems) {
 		if (state.getMode() == null) {
 			clear(profileKey);
 			return;
@@ -45,7 +54,7 @@ final class TimeScapeStateStore {
 				encodePurchasedItems(purchasedItems));
 	}
 
-	void clear(String profileKey) {
+	public void clear(String profileKey) {
 		configManager.unsetConfiguration(CONFIG_GROUP, profileKey, MODE_KEY);
 		configManager.unsetConfiguration(CONFIG_GROUP, profileKey, REMAINING_KEY);
 		configManager.unsetConfiguration(CONFIG_GROUP, profileKey, PURCHASED_ITEMS_KEY);
@@ -58,6 +67,10 @@ final class TimeScapeStateStore {
 				.collect(Collectors.joining(","));
 	}
 
+	/**
+	 * Decodes valid IDs while tolerating malformed entries in an otherwise usable
+	 * profile.
+	 */
 	static Set<Integer> decodePurchasedItems(String encodedItems) {
 		if (encodedItems == null || encodedItems.trim().isEmpty()) {
 			return Collections.emptySet();
@@ -74,7 +87,8 @@ final class TimeScapeStateStore {
 		return Collections.unmodifiableSet(purchasedItems);
 	}
 
-	static final class StoredState {
+	/** Immutable snapshot loaded from the RuneLite configuration store. */
+	public static final class StoredState {
 		private final TimeScapeAccountState accountState;
 		private final long remainingMillis;
 		private final Set<Integer> purchasedItems;
@@ -85,15 +99,15 @@ final class TimeScapeStateStore {
 			this.purchasedItems = Collections.unmodifiableSet(new TreeSet<>(purchasedItems));
 		}
 
-		TimeScapeAccountState getAccountState() {
+		public TimeScapeAccountState getAccountState() {
 			return accountState;
 		}
 
-		long getRemainingMillis() {
+		public long getRemainingMillis() {
 			return remainingMillis;
 		}
 
-		Set<Integer> getPurchasedItems() {
+		public Set<Integer> getPurchasedItems() {
 			return purchasedItems;
 		}
 	}

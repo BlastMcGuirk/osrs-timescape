@@ -1,5 +1,6 @@
-package com.timescape;
+package com.timescape.ui;
 
+import com.timescape.account.TimeScapeMode;
 import java.awt.BasicStroke;
 import java.awt.Color;
 import java.awt.Graphics2D;
@@ -7,6 +8,10 @@ import java.awt.RenderingHints;
 import java.awt.image.BufferedImage;
 import javax.swing.ImageIcon;
 
+/**
+ * Draws compact mode-specific icons without requiring additional image
+ * resources.
+ */
 final class TimeScapeModeIcon {
     private static final int SIZE = 28;
 

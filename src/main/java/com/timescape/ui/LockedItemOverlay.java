@@ -1,5 +1,6 @@
-package com.timescape;
+package com.timescape.ui;
 
+import com.timescape.TimeScapePlugin;
 import java.awt.Color;
 import java.awt.Graphics2D;
 import java.awt.Rectangle;
@@ -8,13 +9,14 @@ import net.runelite.api.gameval.InterfaceID;
 import net.runelite.api.widgets.WidgetItem;
 import net.runelite.client.ui.overlay.WidgetItemOverlay;
 
-final class LockedItemOverlay extends WidgetItemOverlay {
+/** Shades locked items wherever RuneLite renders supported item widgets. */
+public final class LockedItemOverlay extends WidgetItemOverlay {
     private static final Color LOCKED_MASK = new Color(0, 0, 0, 65);
 
     private final TimeScapePlugin plugin;
 
     @Inject
-    LockedItemOverlay(TimeScapePlugin plugin) {
+    public LockedItemOverlay(TimeScapePlugin plugin) {
         this.plugin = plugin;
         showOnInventory();
         showOnBank();

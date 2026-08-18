@@ -1,17 +1,27 @@
-package com.timescape;
+package com.timescape.item;
 
+import com.timescape.account.CountdownTimer;
 import java.util.Set;
 
-final class ItemPurchase {
+/**
+ * Applies item unlock rules and exchanges countdown time for permanent
+ * purchases.
+ */
+public final class ItemPurchase {
     private ItemPurchase() {
     }
 
-    static boolean isLocked(int itemId, ItemCatalog itemCatalog, Set<Integer> purchasedItems) {
+    public static boolean isLocked(int itemId, ItemCatalog itemCatalog, Set<Integer> purchasedItems) {
         TimeScapeItem item = itemCatalog.findById(itemId);
         return item != null && !purchasedItems.contains(item.getCanonicalId());
     }
 
-    static boolean tryPurchase(
+    /**
+     * Purchases an item when it is new, its cost fits in milliseconds, and enough
+     * time remains.
+     * Successful purchases charge the timer and store the item's canonical ID.
+     */
+    public static boolean tryPurchase(
             TimeScapeItem item,
             Set<Integer> purchasedItems,
             CountdownTimer countdownTimer,

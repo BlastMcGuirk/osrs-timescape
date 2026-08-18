@@ -1,5 +1,9 @@
-package com.timescape;
+package com.timescape.ui;
 
+import com.timescape.account.TimeScapeMode;
+import com.timescape.account.TimeScapeStatus;
+import com.timescape.item.ItemCatalog;
+import com.timescape.item.TimeScapeItem;
 import java.awt.BorderLayout;
 import java.awt.CardLayout;
 import java.awt.Color;
@@ -34,7 +38,11 @@ import net.runelite.client.ui.FontManager;
 import net.runelite.client.ui.PluginPanel;
 import net.runelite.client.game.ItemManager;
 
-final class TimeScapePanel extends PluginPanel {
+/**
+ * Provides onboarding, countdown controls, and the searchable item catalog
+ * sidebar.
+ */
+public final class TimeScapePanel extends PluginPanel {
 	private static final String LOGGED_OUT_VIEW = "loggedOut";
 	private static final String ONBOARDING_VIEW = "onboarding";
 	private static final String TIMER_VIEW = "timer";
@@ -57,7 +65,7 @@ final class TimeScapePanel extends PluginPanel {
 	private Set<Integer> lastRenderedPurchases = Collections.emptySet();
 	private Set<Integer> lastRenderedAffordableItems = Collections.emptySet();
 
-	TimeScapePanel(
+	public TimeScapePanel(
 			Consumer<TimeScapeMode> selectMode,
 			Runnable resetAccount,
 			ItemCatalog itemCatalog,
@@ -256,10 +264,18 @@ final class TimeScapePanel extends PluginPanel {
 		refreshCatalogResults();
 	}
 
+	/**
+	 * Forces the next refresh to rebuild rows even when other cached inputs are
+	 * unchanged.
+	 */
 	private void invalidateCatalogResults() {
 		lastRenderedQuery = null;
 	}
 
+	/**
+	 * Rebuilds catalog rows only when the query, purchases, or affordability
+	 * changes.
+	 */
 	private void refreshCatalogResults() {
 		if (!catalogVisible) {
 			return;
@@ -370,7 +386,10 @@ final class TimeScapePanel extends PluginPanel {
 		return new ImageIcon(image);
 	}
 
-	void update(
+	/**
+	 * Applies a plugin-state snapshot and selects the corresponding sidebar view.
+	 */
+	public void update(
 			boolean loggedIn,
 			TimeScapeMode mode,
 			TimeScapeStatus status,

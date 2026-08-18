@@ -1,5 +1,7 @@
-package com.timescape;
+package com.timescape.ui;
 
+import com.timescape.TimeScapePlugin;
+import com.timescape.account.TimeScapeStatus;
 import java.awt.Color;
 import java.awt.Dimension;
 import java.awt.FontMetrics;
@@ -11,8 +13,8 @@ import net.runelite.client.ui.overlay.Overlay;
 import net.runelite.client.ui.overlay.OverlayLayer;
 import net.runelite.client.ui.overlay.OverlayPosition;
 
-final class TimeScapeOverlay extends Overlay
-{
+/** Renders the active countdown or a full-canvas expired-state warning. */
+public final class TimeScapeOverlay extends Overlay {
 	private static final Color BACKGROUND = new Color(12, 12, 12, 205);
 	private static final Color EXPIRED_BACKGROUND = new Color(80, 0, 0, 175);
 	private static final Color WARNING = new Color(255, 190, 60);
@@ -22,8 +24,7 @@ final class TimeScapeOverlay extends Overlay
 	private final TimeScapePlugin plugin;
 
 	@Inject
-	TimeScapeOverlay(Client client, TimeScapePlugin plugin)
-	{
+	public TimeScapeOverlay(Client client, TimeScapePlugin plugin) {
 		this.client = client;
 		this.plugin = plugin;
 		setPosition(OverlayPosition.TOP_LEFT);
@@ -31,17 +32,14 @@ final class TimeScapeOverlay extends Overlay
 	}
 
 	@Override
-	public Dimension render(Graphics2D graphics)
-	{
+	public Dimension render(Graphics2D graphics) {
 		TimeScapeStatus status = plugin.getStatus();
-		if (status == TimeScapeStatus.UNINITIALIZED)
-		{
+		if (status == TimeScapeStatus.UNINITIALIZED) {
 			return null;
 		}
 
 		long remainingMillis = plugin.getRemainingMillis();
-		if (status == TimeScapeStatus.EXPIRED)
-		{
+		if (status == TimeScapeStatus.EXPIRED) {
 			return renderExpired(graphics);
 		}
 
@@ -57,8 +55,7 @@ final class TimeScapeOverlay extends Overlay
 		return new Dimension(width, height);
 	}
 
-	private Dimension renderExpired(Graphics2D graphics)
-	{
+	private Dimension renderExpired(Graphics2D graphics) {
 		int width = client.getCanvasWidth();
 		int height = client.getCanvasHeight();
 		String text = "TIME EXPIRED";
@@ -71,8 +68,8 @@ final class TimeScapeOverlay extends Overlay
 		return new Dimension(width, height);
 	}
 
-	static String formatTime(long remainingMillis)
-	{
+	/** Formats milliseconds as a ceiling-rounded {@code HH:mm:ss} countdown. */
+	static String formatTime(long remainingMillis) {
 		long totalSeconds = (remainingMillis + 999L) / 1000L;
 		long hours = totalSeconds / 3600L;
 		long minutes = totalSeconds % 3600L / 60L;

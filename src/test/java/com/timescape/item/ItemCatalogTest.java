@@ -1,4 +1,4 @@
-package com.timescape;
+package com.timescape.item;
 
 import com.google.gson.Gson;
 import java.io.StringReader;

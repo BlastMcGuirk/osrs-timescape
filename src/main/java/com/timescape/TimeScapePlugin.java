@@ -1,6 +1,19 @@
 package com.timescape;
 
 import com.google.gson.Gson;
+import com.timescape.account.CountdownTimer;
+import com.timescape.account.SkillExperienceTracker;
+import com.timescape.account.TimeScapeAccountState;
+import com.timescape.account.TimeScapeMode;
+import com.timescape.account.TimeScapeStateStore;
+import com.timescape.account.TimeScapeStatus;
+import com.timescape.interaction.TimeScapeInteractionGuard;
+import com.timescape.item.ItemCatalog;
+import com.timescape.item.ItemPurchase;
+import com.timescape.item.TimeScapeItem;
+import com.timescape.ui.LockedItemOverlay;
+import com.timescape.ui.TimeScapeOverlay;
+import com.timescape.ui.TimeScapePanel;
 import java.awt.Color;
 import java.awt.Graphics2D;
 import java.awt.image.BufferedImage;
@@ -34,6 +47,10 @@ import net.runelite.client.ui.overlay.OverlayManager;
 @Slf4j
 @PluginDescriptor(name = "TimeScape", description = "A countdown to your character's death", tags = { "timer",
 		"countdown", "timescape" })
+/**
+ * Coordinates RuneLite events, account state, purchases, persistence, and UI
+ * updates.
+ */
 public class TimeScapePlugin extends Plugin {
 	private static final long CHECKPOINT_INTERVAL_MILLIS = 30_000L;
 
@@ -207,16 +224,16 @@ public class TimeScapePlugin extends Plugin {
 		}
 	}
 
-	long getRemainingMillis() {
+	public long getRemainingMillis() {
 		return countdownTimer == null ? 0L
 				: countdownTimer.getRemainingMillis(System.currentTimeMillis());
 	}
 
-	TimeScapeStatus getStatus() {
+	public TimeScapeStatus getStatus() {
 		return accountState.getStatus(getRemainingMillis());
 	}
 
-	boolean isItemLocked(int itemId) {
+	public boolean isItemLocked(int itemId) {
 		if (itemCatalog == null) {
 			return false;
 		}
@@ -224,6 +241,7 @@ public class TimeScapePlugin extends Plugin {
 		return ItemPurchase.isLocked(itemId, itemCatalog, purchasedItems);
 	}
 
+	/** Refreshes Swing state and checkpoints active or newly expired profiles. */
 	private void refreshDisplay() {
 		long remainingMillis = getRemainingMillis();
 		TimeScapeStatus status = accountState.getStatus(remainingMillis);
@@ -241,6 +259,7 @@ public class TimeScapePlugin extends Plugin {
 		}
 	}
 
+	/** Replaces all in-memory state with the currently active RuneScape profile. */
 	private void loadCurrentAccount() {
 		String profileKey = configManager.getRSProfileKey();
 		if (profileKey == null) {
@@ -295,6 +314,9 @@ public class TimeScapePlugin extends Plugin {
 		refreshDisplay();
 	}
 
+	/**
+	 * Applies a purchase to a copy so readers always observe an immutable item set.
+	 */
 	private void purchaseItem(int itemId) {
 		if (getStatus() != TimeScapeStatus.ACTIVE) {
 			return;

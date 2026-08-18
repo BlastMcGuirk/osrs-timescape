@@ -1,19 +1,30 @@
-package com.timescape;
+package com.timescape.interaction;
 
 import net.runelite.api.MenuAction;
 import net.runelite.api.gameval.InterfaceID;
 
-final class TimeScapeInteractionGuard {
+/**
+ * Decides which menu actions remain available when TimeScape restricts
+ * gameplay.
+ */
+public final class TimeScapeInteractionGuard {
 	private TimeScapeInteractionGuard() {
 	}
 
-	static boolean shouldBlock(MenuAction action, int componentId) {
+	/**
+	 * Allows client controls and logout while blocking gameplay after time expires.
+	 */
+	public static boolean shouldBlock(MenuAction action, int componentId) {
 		return action != MenuAction.CANCEL
 				&& !isRuneLiteAction(action)
 				&& !isLogoutComponent(componentId);
 	}
 
-	static boolean shouldBlockLockedItem(MenuAction action, String option) {
+	/**
+	 * Allows locked items to be picked up or discarded, but not equipped, sold, or
+	 * used.
+	 */
+	public static boolean shouldBlockLockedItem(MenuAction action, String option) {
 		if (action == MenuAction.CANCEL || isRuneLiteAction(action)) {
 			return false;
 		}
