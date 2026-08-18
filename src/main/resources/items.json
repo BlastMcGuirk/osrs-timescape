@@ -1,0 +1,30 @@
+[
+    {
+        "name": "3rd age axe",
+        "ids": [20011],
+        "examine": "A beautifully crafted axe, shaped by ancient smiths.",
+        "cost": 36000,
+        "imageUrl": "https://oldschool.runescape.wiki/images/thumb/3rd_age_axe_detail.png/130px-3rd_age_axe_detail.png"
+    },
+    {
+        "name": "Dragon axe",
+        "ids": [6739, 25378, 30352],
+        "examine": "A very powerful axe.",
+        "cost": 10800,
+        "imageUrl": "https://oldschool.runescape.wiki/images/thumb/Dragon_axe_detail.png/130px-Dragon_axe_detail.png"
+    },
+    {
+        "name": "rune axe",
+        "ids": [1359],
+        "examine": "A powerful axe.",
+        "cost": 3600,
+        "imageUrl": "https://oldschool.runescape.wiki/images/thumb/Rune_axe_detail.png/130px-Rune_axe_detail.png"
+    },
+    {
+        "name": "bronze axe",
+        "ids": [1351],
+        "examine": "A woodcutter's axe.",
+        "cost": 60,
+        "imageUrl": "https://oldschool.runescape.wiki/images/thumb/Bronze_axe_detail.png/130px-Bronze_axe_detail.png"
+    }
+]

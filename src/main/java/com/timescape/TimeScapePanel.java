@@ -6,30 +6,66 @@ import java.awt.Color;
 import java.awt.Cursor;
 import java.awt.Font;
 import java.awt.GridLayout;
+import java.awt.Dimension;
+import java.awt.Graphics2D;
 import java.awt.event.MouseAdapter;
 import java.awt.event.MouseEvent;
+import java.awt.image.BufferedImage;
+import java.util.Collections;
+import java.util.HashSet;
+import java.util.Set;
 import java.util.function.Consumer;
+import java.util.function.IntConsumer;
 import javax.swing.BorderFactory;
+import javax.swing.Box;
+import javax.swing.BoxLayout;
+import javax.swing.ImageIcon;
 import javax.swing.JButton;
 import javax.swing.JLabel;
 import javax.swing.JOptionPane;
 import javax.swing.JPanel;
+import javax.swing.JScrollPane;
+import javax.swing.JTextField;
 import javax.swing.SwingConstants;
+import javax.swing.event.DocumentEvent;
+import javax.swing.event.DocumentListener;
 import net.runelite.client.ui.ColorScheme;
 import net.runelite.client.ui.FontManager;
 import net.runelite.client.ui.PluginPanel;
+import net.runelite.client.game.ItemManager;
 
 final class TimeScapePanel extends PluginPanel {
 	private static final String LOGGED_OUT_VIEW = "loggedOut";
 	private static final String ONBOARDING_VIEW = "onboarding";
 	private static final String TIMER_VIEW = "timer";
+	private static final String CATALOG_VIEW = "catalog";
+	private static final Color PURCHASED_BACKGROUND = new Color(47, 57, 47);
 
 	private final CardLayout cardLayout = new CardLayout();
 	private final JPanel content = new JPanel(cardLayout);
 	private final JLabel modeLabel = new JLabel("", SwingConstants.CENTER);
 	private final JLabel timeLabel = new JLabel("00:00:00", SwingConstants.CENTER);
+	private final JTextField searchField = new JTextField();
+	private final JPanel resultsPanel = new JPanel();
+	private final ItemCatalog itemCatalog;
+	private final ItemManager itemManager;
+	private final IntConsumer purchaseItem;
+	private Set<Integer> purchasedItems = Collections.emptySet();
+	private long remainingMillis;
+	private boolean catalogVisible;
+	private String lastRenderedQuery;
+	private Set<Integer> lastRenderedPurchases = Collections.emptySet();
+	private Set<Integer> lastRenderedAffordableItems = Collections.emptySet();
 
-	TimeScapePanel(Consumer<TimeScapeMode> selectMode, Runnable resetAccount) {
+	TimeScapePanel(
+			Consumer<TimeScapeMode> selectMode,
+			Runnable resetAccount,
+			ItemCatalog itemCatalog,
+			ItemManager itemManager,
+			IntConsumer purchaseItem) {
+		this.itemCatalog = itemCatalog;
+		this.itemManager = itemManager;
+		this.purchaseItem = purchaseItem;
 		setLayout(new BorderLayout(0, 12));
 		setBorder(BorderFactory.createEmptyBorder(16, 12, 16, 12));
 
@@ -40,6 +76,7 @@ final class TimeScapePanel extends PluginPanel {
 		content.add(createLoggedOutPanel(), LOGGED_OUT_VIEW);
 		content.add(createOnboardingPanel(selectMode), ONBOARDING_VIEW);
 		content.add(createTimerPanel(resetAccount), TIMER_VIEW);
+		content.add(createCatalogPanel(), CATALOG_VIEW);
 		add(content, BorderLayout.CENTER);
 	}
 
@@ -148,6 +185,17 @@ final class TimeScapePanel extends PluginPanel {
 		labels.add(timeLabel);
 		timerPanel.add(labels, BorderLayout.NORTH);
 
+		JPanel controls = new JPanel(new GridLayout(0, 1, 0, 6));
+		JButton catalogButton = new JButton("Item catalog");
+		catalogButton.addActionListener(event -> {
+			catalogVisible = true;
+			cardLayout.show(content, CATALOG_VIEW);
+			searchField.requestFocusInWindow();
+			invalidateCatalogResults();
+			refreshCatalogResults();
+		});
+		controls.add(catalogButton);
+
 		JButton resetButton = new JButton("Reset account");
 		resetButton.addActionListener(event -> {
 			int result = JOptionPane.showConfirmDialog(
@@ -160,24 +208,192 @@ final class TimeScapePanel extends PluginPanel {
 				resetAccount.run();
 			}
 		});
-		timerPanel.add(resetButton, BorderLayout.SOUTH);
+		controls.add(resetButton);
+		timerPanel.add(controls, BorderLayout.SOUTH);
 		return timerPanel;
 	}
 
-	void update(boolean loggedIn, TimeScapeMode mode, TimeScapeStatus status, long remainingMillis) {
+	private JPanel createCatalogPanel() {
+		JPanel catalogPanel = new JPanel(new BorderLayout(0, 8));
+		JPanel header = new JPanel(new BorderLayout(6, 6));
+		JButton backButton = new JButton("Back");
+		backButton.addActionListener(event -> {
+			catalogVisible = false;
+			cardLayout.show(content, TIMER_VIEW);
+		});
+		header.add(backButton, BorderLayout.WEST);
+		searchField.setToolTipText("Search items");
+		header.add(searchField, BorderLayout.CENTER);
+		catalogPanel.add(header, BorderLayout.NORTH);
+
+		resultsPanel.setLayout(new BoxLayout(resultsPanel, BoxLayout.Y_AXIS));
+		JScrollPane scrollPane = new JScrollPane(resultsPanel);
+		scrollPane.setBorder(BorderFactory.createEmptyBorder());
+		scrollPane.getVerticalScrollBar().setUnitIncrement(16);
+		catalogPanel.add(scrollPane, BorderLayout.CENTER);
+
+		searchField.getDocument().addDocumentListener(new DocumentListener() {
+			@Override
+			public void insertUpdate(DocumentEvent event) {
+				searchChanged();
+			}
+
+			@Override
+			public void removeUpdate(DocumentEvent event) {
+				searchChanged();
+			}
+
+			@Override
+			public void changedUpdate(DocumentEvent event) {
+				searchChanged();
+			}
+		});
+		return catalogPanel;
+	}
+
+	private void searchChanged() {
+		invalidateCatalogResults();
+		refreshCatalogResults();
+	}
+
+	private void invalidateCatalogResults() {
+		lastRenderedQuery = null;
+	}
+
+	private void refreshCatalogResults() {
+		if (!catalogVisible) {
+			return;
+		}
+
+		String query = searchField.getText().trim();
+		Set<Integer> affordableItems = new HashSet<>();
+		for (TimeScapeItem item : itemCatalog.search(query)) {
+			if (item.getCost() <= remainingMillis / 1_000L) {
+				affordableItems.add(item.getCanonicalId());
+			}
+		}
+		if (query.equals(lastRenderedQuery)
+				&& purchasedItems.equals(lastRenderedPurchases)
+				&& affordableItems.equals(lastRenderedAffordableItems)) {
+			return;
+		}
+
+		resultsPanel.removeAll();
+		if (query.isEmpty()) {
+			JLabel prompt = new JLabel("Search for an item", SwingConstants.CENTER);
+			prompt.setForeground(ColorScheme.LIGHT_GRAY_COLOR);
+			prompt.setAlignmentX(CENTER_ALIGNMENT);
+			resultsPanel.add(Box.createVerticalStrut(12));
+			resultsPanel.add(prompt);
+		} else {
+			for (TimeScapeItem item : itemCatalog.search(query)) {
+				resultsPanel.add(createItemRow(item));
+				resultsPanel.add(Box.createVerticalStrut(4));
+			}
+			if (resultsPanel.getComponentCount() == 0) {
+				JLabel noResults = new JLabel("No matching items", SwingConstants.CENTER);
+				noResults.setAlignmentX(CENTER_ALIGNMENT);
+				resultsPanel.add(noResults);
+			}
+		}
+
+		lastRenderedQuery = query;
+		lastRenderedPurchases = new HashSet<>(purchasedItems);
+		lastRenderedAffordableItems = affordableItems;
+		resultsPanel.revalidate();
+		resultsPanel.repaint();
+	}
+
+	private JPanel createItemRow(TimeScapeItem item) {
+		boolean purchased = purchasedItems.contains(item.getCanonicalId());
+		long costMillis = item.getCost() > Long.MAX_VALUE / 1_000L
+				? Long.MAX_VALUE
+				: item.getCost() * 1_000L;
+		boolean affordable = remainingMillis >= costMillis;
+		JPanel row = new JPanel(new BorderLayout(8, 0));
+		row.setBackground(purchased ? PURCHASED_BACKGROUND : ColorScheme.DARKER_GRAY_COLOR);
+		row.setBorder(BorderFactory.createEmptyBorder(7, 7, 7, 7));
+		row.setMaximumSize(new Dimension(Integer.MAX_VALUE, 56));
+
+		JLabel imageLabel = new JLabel();
+		imageLabel.setPreferredSize(new Dimension(36, 36));
+		itemManager.getImage(item.getCanonicalId()).addTo(imageLabel);
+		row.add(imageLabel, BorderLayout.WEST);
+
+		JLabel nameLabel = new JLabel(item.getName());
+		nameLabel.setFont(FontManager.getRunescapeBoldFont());
+		nameLabel.setToolTipText(item.getExamine());
+		row.add(nameLabel, BorderLayout.CENTER);
+
+		JPanel purchasePanel = new JPanel();
+		purchasePanel.setOpaque(false);
+		purchasePanel.setLayout(new BoxLayout(purchasePanel, BoxLayout.Y_AXIS));
+		JButton purchaseButton = new JButton(purchased ? createCheckIcon() : createBuyIcon());
+		purchaseButton.setToolTipText(purchased ? "Purchased" : "Buy " + item.getName());
+		purchaseButton.setEnabled(!purchased && affordable);
+		purchaseButton.setAlignmentX(CENTER_ALIGNMENT);
+		purchaseButton.setPreferredSize(new Dimension(30, 26));
+		purchaseButton.addActionListener(event -> purchaseItem.accept(item.getCanonicalId()));
+		purchasePanel.add(purchaseButton);
+
+		JLabel priceLabel = new JLabel(TimeScapeOverlay.formatTime(costMillis), SwingConstants.CENTER);
+		priceLabel.setFont(FontManager.getRunescapeSmallFont());
+		priceLabel.setForeground(purchased
+				? ColorScheme.PROGRESS_COMPLETE_COLOR
+				: affordable ? ColorScheme.LIGHT_GRAY_COLOR : ColorScheme.PROGRESS_ERROR_COLOR);
+		priceLabel.setAlignmentX(CENTER_ALIGNMENT);
+		purchasePanel.add(priceLabel);
+		row.add(purchasePanel, BorderLayout.EAST);
+		return row;
+	}
+
+	private static ImageIcon createBuyIcon() {
+		BufferedImage image = new BufferedImage(14, 14, BufferedImage.TYPE_INT_ARGB);
+		Graphics2D graphics = image.createGraphics();
+		graphics.setColor(Color.WHITE);
+		graphics.drawLine(2, 3, 4, 3);
+		graphics.drawLine(4, 3, 5, 9);
+		graphics.drawRect(5, 5, 7, 4);
+		graphics.fillOval(5, 11, 2, 2);
+		graphics.fillOval(10, 11, 2, 2);
+		graphics.dispose();
+		return new ImageIcon(image);
+	}
+
+	private static ImageIcon createCheckIcon() {
+		BufferedImage image = new BufferedImage(14, 14, BufferedImage.TYPE_INT_ARGB);
+		Graphics2D graphics = image.createGraphics();
+		graphics.setColor(ColorScheme.PROGRESS_COMPLETE_COLOR);
+		graphics.drawLine(2, 7, 6, 11);
+		graphics.drawLine(6, 11, 12, 3);
+		graphics.dispose();
+		return new ImageIcon(image);
+	}
+
+	void update(
+			boolean loggedIn,
+			TimeScapeMode mode,
+			TimeScapeStatus status,
+			long remainingMillis,
+			Set<Integer> purchasedItems) {
+		this.remainingMillis = remainingMillis;
+		this.purchasedItems = purchasedItems;
 		if (!loggedIn && status == TimeScapeStatus.UNINITIALIZED) {
+			catalogVisible = false;
 			cardLayout.show(content, LOGGED_OUT_VIEW);
 			return;
 		}
 
 		if (status == TimeScapeStatus.UNINITIALIZED) {
+			catalogVisible = false;
 			cardLayout.show(content, ONBOARDING_VIEW);
 			return;
 		}
 
-		cardLayout.show(content, TIMER_VIEW);
+		cardLayout.show(content, catalogVisible ? CATALOG_VIEW : TIMER_VIEW);
 		modeLabel.setText(mode.getDisplayName());
 		timeLabel.setText(TimeScapeOverlay.formatTime(remainingMillis));
 		timeLabel.setForeground(status == TimeScapeStatus.EXPIRED ? new Color(220, 70, 70) : Color.WHITE);
+		refreshCatalogResults();
 	}
 }

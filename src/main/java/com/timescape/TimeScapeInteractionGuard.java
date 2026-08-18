@@ -3,23 +3,26 @@ package com.timescape;
 import net.runelite.api.MenuAction;
 import net.runelite.api.gameval.InterfaceID;
 
-final class TimeScapeInteractionGuard
-{
-	private TimeScapeInteractionGuard()
-	{
+final class TimeScapeInteractionGuard {
+	private TimeScapeInteractionGuard() {
 	}
 
-	static boolean shouldBlock(MenuAction action, int componentId)
-	{
+	static boolean shouldBlock(MenuAction action, int componentId) {
 		return action != MenuAction.CANCEL
-			&& !isRuneLiteAction(action)
-			&& !isLogoutComponent(componentId);
+				&& !isRuneLiteAction(action)
+				&& !isLogoutComponent(componentId);
 	}
 
-	private static boolean isRuneLiteAction(MenuAction action)
-	{
-		switch (action)
-		{
+	static boolean shouldBlockLockedItem(MenuAction action, String option) {
+		if (action == MenuAction.CANCEL || isRuneLiteAction(action)) {
+			return false;
+		}
+
+		return !"take".equalsIgnoreCase(option) && !"drop".equalsIgnoreCase(option);
+	}
+
+	private static boolean isRuneLiteAction(MenuAction action) {
+		switch (action) {
 			case RUNELITE_WIDGET:
 			case RUNELITE_HIGH_PRIORITY:
 			case RUNELITE:
@@ -34,9 +37,8 @@ final class TimeScapeInteractionGuard
 		}
 	}
 
-	private static boolean isLogoutComponent(int componentId)
-	{
+	private static boolean isLogoutComponent(int componentId) {
 		return componentId >>> 16 == InterfaceID.LOGOUT
-			|| componentId == InterfaceID.ToplevelOsm.LOGOUT_CONTAINER;
+				|| componentId == InterfaceID.ToplevelOsm.LOGOUT_CONTAINER;
 	}
 }

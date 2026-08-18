@@ -1,16 +1,19 @@
 package com.timescape;
 
+import com.google.gson.Gson;
 import java.awt.Color;
 import java.awt.Graphics2D;
 import java.awt.image.BufferedImage;
-import java.util.EnumMap;
-import java.util.Map;
+import java.util.Collections;
+import java.util.HashSet;
 import java.util.Objects;
+import java.util.Set;
 import javax.inject.Inject;
 import javax.swing.SwingUtilities;
 import javax.swing.Timer;
 import lombok.extern.slf4j.Slf4j;
 import net.runelite.api.Client;
+import net.runelite.api.ChatMessageType;
 import net.runelite.api.GameState;
 import net.runelite.api.Skill;
 import net.runelite.api.events.ActorDeath;
@@ -21,6 +24,7 @@ import net.runelite.client.callback.ClientThread;
 import net.runelite.client.config.ConfigManager;
 import net.runelite.client.eventbus.Subscribe;
 import net.runelite.client.events.RuneScapeProfileChanged;
+import net.runelite.client.game.ItemManager;
 import net.runelite.client.plugins.Plugin;
 import net.runelite.client.plugins.PluginDescriptor;
 import net.runelite.client.ui.ClientToolbar;
@@ -49,7 +53,16 @@ public class TimeScapePlugin extends Plugin {
 	private OverlayManager overlayManager;
 
 	@Inject
+	private Gson gson;
+
+	@Inject
+	private ItemManager itemManager;
+
+	@Inject
 	private TimeScapeOverlay overlay;
+
+	@Inject
+	private LockedItemOverlay lockedItemOverlay;
 
 	private CountdownTimer countdownTimer;
 	private volatile TimeScapeAccountState accountState = TimeScapeAccountState.uninitialized();
@@ -60,17 +73,23 @@ public class TimeScapePlugin extends Plugin {
 	private String activeProfileKey;
 	private long lastCheckpointMillis;
 	private boolean expiredPersisted;
-	private final Map<Skill, Integer> lastSkillXp = new EnumMap<>(Skill.class);
+	private ItemCatalog itemCatalog;
+	private volatile Set<Integer> purchasedItems = Collections.emptySet();
+	private final SkillExperienceTracker skillExperienceTracker = new SkillExperienceTracker();
 	private int unrewardedXp;
 	private volatile boolean loggedIn;
 
 	@Override
 	protected void startUp() {
 		stateStore = new TimeScapeStateStore(configManager);
+		itemCatalog = ItemCatalog.load(gson);
 		countdownTimer = new CountdownTimer(0L);
 		panel = new TimeScapePanel(
 				mode -> clientThread.invoke(() -> selectMode(mode)),
-				() -> clientThread.invoke(this::resetAccount));
+				() -> clientThread.invoke(this::resetAccount),
+				itemCatalog,
+				itemManager,
+				itemId -> clientThread.invoke(() -> purchaseItem(itemId)));
 		navigationButton = NavigationButton.builder()
 				.tooltip("TimeScape")
 				.icon(createNavigationIcon())
@@ -79,6 +98,7 @@ public class TimeScapePlugin extends Plugin {
 				.build();
 
 		overlayManager.add(overlay);
+		overlayManager.add(lockedItemOverlay);
 		clientToolbar.addNavigation(navigationButton);
 		loggedIn = client.getGameState() == GameState.LOGGED_IN;
 		if (loggedIn) {
@@ -101,6 +121,7 @@ public class TimeScapePlugin extends Plugin {
 			persistState();
 		}
 		overlayManager.remove(overlay);
+		overlayManager.remove(lockedItemOverlay);
 		if (navigationButton != null) {
 			clientToolbar.removeNavigation(navigationButton);
 		}
@@ -115,7 +136,10 @@ public class TimeScapePlugin extends Plugin {
 			if (!Objects.equals(configManager.getRSProfileKey(), activeProfileKey)) {
 				loadCurrentAccount();
 			} else if (getStatus() == TimeScapeStatus.ACTIVE) {
+				initializeSkillXp();
 				countdownTimer.start(nowMillis);
+			} else {
+				initializeSkillXp();
 			}
 		} else {
 			loggedIn = false;
@@ -136,12 +160,12 @@ public class TimeScapePlugin extends Plugin {
 
 	@Subscribe
 	public void onStatChanged(StatChanged event) {
-		Integer previousXp = lastSkillXp.put(event.getSkill(), event.getXp());
-		if (previousXp == null || event.getXp() <= previousXp || getStatus() != TimeScapeStatus.ACTIVE) {
+		int earnedXp = skillExperienceTracker.record(event.getSkill(), event.getXp());
+		if (earnedXp == 0 || getStatus() != TimeScapeStatus.ACTIVE) {
 			return;
 		}
 
-		unrewardedXp += event.getXp() - previousXp;
+		unrewardedXp += earnedXp;
 		int intervals = unrewardedXp / TimeScapeMode.XP_REWARD_INTERVAL;
 		if (intervals <= 0) {
 			return;
@@ -167,6 +191,19 @@ public class TimeScapePlugin extends Plugin {
 		if (getStatus() == TimeScapeStatus.EXPIRED
 				&& TimeScapeInteractionGuard.shouldBlock(event.getMenuAction(), event.getParam1())) {
 			event.consume();
+			return;
+		}
+
+		if (getStatus() == TimeScapeStatus.ACTIVE
+				&& isItemLocked(event.getItemId())
+				&& TimeScapeInteractionGuard.shouldBlockLockedItem(
+						event.getMenuAction(), event.getMenuOption())) {
+			event.consume();
+			client.addChatMessage(
+					ChatMessageType.GAMEMESSAGE,
+					"",
+					"You have not unlocked this item yet.",
+					null);
 		}
 	}
 
@@ -179,11 +216,21 @@ public class TimeScapePlugin extends Plugin {
 		return accountState.getStatus(getRemainingMillis());
 	}
 
+	boolean isItemLocked(int itemId) {
+		if (itemCatalog == null) {
+			return false;
+		}
+
+		return ItemPurchase.isLocked(itemId, itemCatalog, purchasedItems);
+	}
+
 	private void refreshDisplay() {
 		long remainingMillis = getRemainingMillis();
 		TimeScapeStatus status = accountState.getStatus(remainingMillis);
 		if (panel != null) {
-			SwingUtilities.invokeLater(() -> panel.update(loggedIn, accountState.getMode(), status, remainingMillis));
+			Set<Integer> purchasedItemsSnapshot = purchasedItems;
+			SwingUtilities.invokeLater(() -> panel.update(
+					loggedIn, accountState.getMode(), status, remainingMillis, purchasedItemsSnapshot));
 		}
 		if (status == TimeScapeStatus.EXPIRED && !expiredPersisted) {
 			expiredPersisted = true;
@@ -201,21 +248,12 @@ public class TimeScapePlugin extends Plugin {
 		}
 
 		activeProfileKey = profileKey;
-		lastSkillXp.clear();
+		initializeSkillXp();
 		unrewardedXp = 0;
 		TimeScapeStateStore.StoredState storedState = stateStore.load(profileKey);
 		accountState = storedState.getAccountState();
+		purchasedItems = storedState.getPurchasedItems();
 		long remainingMillis = storedState.getRemainingMillis();
-		if (accountState.getMode() == null) {
-			Long legacyRemainingMillis = stateStore.getLegacyRemainingMillis();
-			if (legacyRemainingMillis != null) {
-				accountState = TimeScapeAccountState.active(TimeScapeMode.NORMAL);
-				remainingMillis = legacyRemainingMillis;
-				countdownTimer = new CountdownTimer(remainingMillis);
-				persistState();
-				stateStore.clearLegacyRemainingMillis();
-			}
-		}
 
 		countdownTimer = new CountdownTimer(remainingMillis);
 		expiredPersisted = remainingMillis == 0L && accountState.getMode() != null;
@@ -227,12 +265,17 @@ public class TimeScapePlugin extends Plugin {
 		refreshDisplay();
 	}
 
+	private void initializeSkillXp() {
+		skillExperienceTracker.reset();
+	}
+
 	private void selectMode(TimeScapeMode mode) {
 		if (client.getGameState() != GameState.LOGGED_IN || accountState.getMode() != null) {
 			return;
 		}
 
 		accountState = TimeScapeAccountState.active(mode);
+		purchasedItems = Collections.emptySet();
 		countdownTimer = new CountdownTimer(mode.getStartingMillis());
 		countdownTimer.start(System.currentTimeMillis());
 		expiredPersisted = false;
@@ -246,8 +289,29 @@ public class TimeScapePlugin extends Plugin {
 		stateStore.clear(activeProfileKey);
 		accountState = TimeScapeAccountState.uninitialized();
 		countdownTimer = new CountdownTimer(0L);
+		purchasedItems = Collections.emptySet();
 		expiredPersisted = false;
 		unrewardedXp = 0;
+		refreshDisplay();
+	}
+
+	private void purchaseItem(int itemId) {
+		if (getStatus() != TimeScapeStatus.ACTIVE) {
+			return;
+		}
+
+		TimeScapeItem item = itemCatalog.findById(itemId);
+		if (item == null) {
+			return;
+		}
+
+		Set<Integer> updatedPurchasedItems = new HashSet<>(purchasedItems);
+		if (!ItemPurchase.tryPurchase(item, updatedPurchasedItems, countdownTimer, System.currentTimeMillis())) {
+			return;
+		}
+
+		purchasedItems = Collections.unmodifiableSet(updatedPurchasedItems);
+		persistState();
 		refreshDisplay();
 	}
 
@@ -255,7 +319,7 @@ public class TimeScapePlugin extends Plugin {
 		if (stateStore == null || activeProfileKey == null || accountState.getMode() == null) {
 			return;
 		}
-		stateStore.save(activeProfileKey, accountState, getRemainingMillis());
+		stateStore.save(activeProfileKey, accountState, getRemainingMillis(), purchasedItems);
 		lastCheckpointMillis = System.currentTimeMillis();
 	}
 
