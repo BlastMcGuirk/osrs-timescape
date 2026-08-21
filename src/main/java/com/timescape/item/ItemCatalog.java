@@ -10,6 +10,7 @@ import java.lang.reflect.Type;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.Collections;
+import java.util.Comparator;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Locale;
@@ -25,12 +26,18 @@ public final class ItemCatalog {
 
     private final List<TimeScapeItem> items;
     private final Map<Integer, TimeScapeItem> itemsById;
+    private final Map<String, TimeScapeItem> itemsByName;
 
     private ItemCatalog(List<TimeScapeItem> items) {
         List<TimeScapeItem> validatedItems = new ArrayList<>(items);
         Map<Integer, TimeScapeItem> indexedItems = new HashMap<>();
+        Map<String, TimeScapeItem> namedItems = new HashMap<>();
         for (TimeScapeItem item : validatedItems) {
             item.validate();
+            String normalizedName = normalizeName(item.getName());
+            if (namedItems.put(normalizedName, item) != null) {
+                throw new IllegalArgumentException("Duplicate item name " + item.getName());
+            }
             for (int id : item.getIds()) {
                 if (indexedItems.put(id, item) != null) {
                     throw new IllegalArgumentException("Duplicate item id " + id);
@@ -39,6 +46,7 @@ public final class ItemCatalog {
         }
         this.items = Collections.unmodifiableList(validatedItems);
         this.itemsById = Collections.unmodifiableMap(indexedItems);
+        this.itemsByName = Collections.unmodifiableMap(namedItems);
     }
 
     /** Loads the catalog from the bundled {@code items.json} resource. */
@@ -72,18 +80,26 @@ public final class ItemCatalog {
         return itemsById.get(itemId);
     }
 
+    /** Finds an item by its case-insensitive display name. */
+    public TimeScapeItem findByName(String name) {
+        return name == null ? null : itemsByName.get(normalizeName(name));
+    }
+
     public List<TimeScapeItem> search(String query) {
         String normalizedQuery = query == null ? "" : query.trim().toLowerCase(Locale.ENGLISH);
-        if (normalizedQuery.isEmpty()) {
-            return items;
-        }
-
         List<TimeScapeItem> matches = new ArrayList<>();
         for (TimeScapeItem item : items) {
-            if (item.getName().toLowerCase(Locale.ENGLISH).contains(normalizedQuery)) {
+            if (normalizeName(item.getName()).contains(normalizedQuery)) {
                 matches.add(item);
             }
         }
+        matches.sort(Comparator
+                .comparing((TimeScapeItem item) -> !normalizeName(item.getName()).startsWith(normalizedQuery))
+                .thenComparing(item -> normalizeName(item.getName())));
         return Collections.unmodifiableList(matches);
+    }
+
+    private static String normalizeName(String name) {
+        return name.trim().toLowerCase(Locale.ENGLISH);
     }
 }

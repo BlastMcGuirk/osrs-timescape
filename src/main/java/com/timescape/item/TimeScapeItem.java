@@ -13,7 +13,8 @@ public final class TimeScapeItem {
     private List<Integer> ids;
     private String examine;
     private long cost;
-    private String imageUrl;
+    private List<ToolType> toolTypes;
+    private Integer minimumLevel;
 
     public String getName() {
         return name;
@@ -31,8 +32,16 @@ public final class TimeScapeItem {
         return cost;
     }
 
-    String getImageUrl() {
-        return imageUrl;
+    public List<ToolType> getToolTypes() {
+        return toolTypes == null ? Collections.emptyList() : toolTypes;
+    }
+
+    public boolean hasToolType(ToolType toolType) {
+        return getToolTypes().contains(toolType);
+    }
+
+    public int getMinimumLevel() {
+        return minimumLevel == null ? 1 : minimumLevel;
     }
 
     /** Returns the stable ID used to record a purchase for every item variation. */
@@ -53,7 +62,19 @@ public final class TimeScapeItem {
         if (cost < 0L) {
             throw new IllegalArgumentException("Item " + name + " must not have a negative cost");
         }
+        if ((toolTypes == null) != (minimumLevel == null)) {
+            throw new IllegalArgumentException("Item " + name + " must define both toolTypes and minimumLevel");
+        }
+        if (toolTypes != null && (toolTypes.isEmpty() || toolTypes.contains(null))) {
+            throw new IllegalArgumentException("Item " + name + " must have at least one valid tool type");
+        }
+        if (minimumLevel != null && minimumLevel < 1) {
+            throw new IllegalArgumentException("Item " + name + " must have a positive minimum level");
+        }
 
         ids = Collections.unmodifiableList(new ArrayList<>(ids));
+        if (toolTypes != null) {
+            toolTypes = Collections.unmodifiableList(new ArrayList<>(toolTypes));
+        }
     }
 }

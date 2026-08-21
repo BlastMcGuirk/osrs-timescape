@@ -29,13 +29,36 @@ public class TimeScapeInteractionGuardTest {
 	}
 
 	@Test
-	public void lockedItemsAllowOnlyPickupDropAndClientControls() {
+	public void lockedItemsAllowPickupDisposalExamineAndClientControls() {
 		assertFalse(TimeScapeInteractionGuard.shouldBlockLockedItem(MenuAction.GROUND_ITEM_FIRST_OPTION, "Take"));
 		assertFalse(TimeScapeInteractionGuard.shouldBlockLockedItem(MenuAction.WIDGET_FIRST_OPTION, "Drop"));
+		assertFalse(TimeScapeInteractionGuard.shouldBlockLockedItem(MenuAction.WIDGET_FIRST_OPTION, "Destroy"));
+		assertFalse(TimeScapeInteractionGuard.shouldBlockLockedItem(MenuAction.EXAMINE_ITEM, "Examine"));
 		assertFalse(TimeScapeInteractionGuard.shouldBlockLockedItem(MenuAction.RUNELITE, "Lookup"));
 		assertTrue(TimeScapeInteractionGuard.shouldBlockLockedItem(MenuAction.WIDGET_FIRST_OPTION, "Wield"));
 		assertTrue(TimeScapeInteractionGuard.shouldBlockLockedItem(MenuAction.WIDGET_FIRST_OPTION, "Sell 1"));
 		assertTrue(TimeScapeInteractionGuard.shouldBlockLockedItem(MenuAction.WIDGET_TARGET_ON_GAME_OBJECT, "Use"));
-		assertTrue(TimeScapeInteractionGuard.shouldBlockLockedItem(MenuAction.EXAMINE_ITEM, "Examine"));
+	}
+
+	@Test
+	public void lockedInventoryKeepsOnlyDisposalAndExamineOptions() {
+		assertFalse(TimeScapeInteractionGuard.shouldHideLockedInventoryOption(MenuAction.WIDGET_FIRST_OPTION, "Drop"));
+		assertFalse(
+				TimeScapeInteractionGuard.shouldHideLockedInventoryOption(MenuAction.WIDGET_FIRST_OPTION, "Destroy"));
+		assertFalse(TimeScapeInteractionGuard.shouldHideLockedInventoryOption(MenuAction.EXAMINE_ITEM, "Examine"));
+		assertFalse(TimeScapeInteractionGuard.shouldHideLockedInventoryOption(MenuAction.RUNELITE, "Lookup"));
+		assertTrue(TimeScapeInteractionGuard.shouldHideLockedInventoryOption(MenuAction.WIDGET_FIRST_OPTION, "Take"));
+		assertTrue(TimeScapeInteractionGuard.shouldHideLockedInventoryOption(MenuAction.WIDGET_FIRST_OPTION, "Wield"));
+		assertTrue(TimeScapeInteractionGuard.shouldHideLockedInventoryOption(MenuAction.WIDGET_TARGET, "Use"));
+	}
+
+	@Test
+	public void recognizesOnlyChopDownObjectActions() {
+		assertTrue(TimeScapeInteractionGuard.isWoodcuttingAction(
+				MenuAction.GAME_OBJECT_FIRST_OPTION, "Chop down"));
+		assertFalse(TimeScapeInteractionGuard.isWoodcuttingAction(
+				MenuAction.GAME_OBJECT_FIRST_OPTION, "Mine"));
+		assertFalse(TimeScapeInteractionGuard.isWoodcuttingAction(
+				MenuAction.NPC_FIRST_OPTION, "Chop down"));
 	}
 }

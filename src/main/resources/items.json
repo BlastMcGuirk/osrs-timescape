@@ -1,30 +1,178 @@
 [
     {
-        "name": "3rd age axe",
-        "ids": [20011],
-        "examine": "A beautifully crafted axe, shaped by ancient smiths.",
-        "cost": 36000,
-        "imageUrl": "https://oldschool.runescape.wiki/images/thumb/3rd_age_axe_detail.png/130px-3rd_age_axe_detail.png"
+        "name": "bronze axe",
+        "ids": [1351],
+        "examine": "A woodcutter's axe.",
+        "cost": 60,
+        "toolTypes": ["WOODCUTTING_AXE"],
+        "minimumLevel": 1
     },
     {
-        "name": "Dragon axe",
-        "ids": [6739, 25378, 30352],
-        "examine": "A very powerful axe.",
-        "cost": 10800,
-        "imageUrl": "https://oldschool.runescape.wiki/images/thumb/Dragon_axe_detail.png/130px-Dragon_axe_detail.png"
+        "name": "iron axe",
+        "ids": [1349],
+        "examine": "A woodcutter's axe.",
+        "cost": 180,
+        "toolTypes": ["WOODCUTTING_AXE"],
+        "minimumLevel": 1
+    },
+    {
+        "name": "steel axe",
+        "ids": [1353],
+        "examine": "A woodcutter's axe.",
+        "cost": 300,
+        "toolTypes": ["WOODCUTTING_AXE"],
+        "minimumLevel": 6
+    },
+    {
+        "name": "black axe",
+        "ids": [1361],
+        "examine": "A sinister looking axe.",
+        "cost": 600,
+        "toolTypes": ["WOODCUTTING_AXE"],
+        "minimumLevel": 11
+    },
+    {
+        "name": "mithril axe",
+        "ids": [1355],
+        "examine": "A powerful axe.",
+        "cost": 900,
+        "toolTypes": ["WOODCUTTING_AXE"],
+        "minimumLevel": 21
+    },
+    {
+        "name": "adamant axe",
+        "ids": [1357],
+        "examine": "A powerful axe.",
+        "cost": 1800,
+        "toolTypes": ["WOODCUTTING_AXE"],
+        "minimumLevel": 31
     },
     {
         "name": "rune axe",
         "ids": [1359],
         "examine": "A powerful axe.",
         "cost": 3600,
-        "imageUrl": "https://oldschool.runescape.wiki/images/thumb/Rune_axe_detail.png/130px-Rune_axe_detail.png"
+        "toolTypes": ["WOODCUTTING_AXE"],
+        "minimumLevel": 41
     },
     {
-        "name": "bronze axe",
-        "ids": [1351],
-        "examine": "A woodcutter's axe.",
-        "cost": 60,
-        "imageUrl": "https://oldschool.runescape.wiki/images/thumb/Bronze_axe_detail.png/130px-Bronze_axe_detail.png"
+        "name": "gilded axe",
+        "ids": [23279],
+        "examine": "A powerful axe.",
+        "cost": 3600,
+        "toolTypes": ["WOODCUTTING_AXE"],
+        "minimumLevel": 41
+    },
+    {
+        "name": "Dragon axe",
+        "ids": [6739, 25378, 30352],
+        "examine": "A very powerful axe.",
+        "cost": 10800,
+        "toolTypes": ["WOODCUTTING_AXE"],
+        "minimumLevel": 61
+    },
+    {
+        "name": "3rd age axe",
+        "ids": [20011],
+        "examine": "A beautifully crafted axe, shaped by ancient smiths.",
+        "cost": 10800,
+        "toolTypes": ["WOODCUTTING_AXE"],
+        "minimumLevel": 61
+    },
+    {
+        "name": "infernal axe",
+        "ids": [13241, 13242, 25066, 25371, 30347, 30348],
+        "examine": "A very powerful, fiery hatchet.",
+        "cost": 14400,
+        "toolTypes": ["WOODCUTTING_AXE"],
+        "minimumLevel": 61
+    },
+    {
+        "name": "crystal axe",
+        "ids": [23673, 23675],
+        "examine": "A very powerful axe.",
+        "cost": 18000,
+        "toolTypes": ["WOODCUTTING_AXE"],
+        "minimumLevel": 71
+    },
+    {
+        "name": "bronze felling axe",
+        "ids": [28196],
+        "examine": "A woodcutter's felling axe.",
+        "cost": 66,
+        "toolTypes": ["WOODCUTTING_AXE"],
+        "minimumLevel": 1
+    },
+    {
+        "name": "iron felling axe",
+        "ids": [28199],
+        "examine": "A woodcutter's felling axe.",
+        "cost": 198,
+        "toolTypes": ["WOODCUTTING_AXE"],
+        "minimumLevel": 1
+    },
+    {
+        "name": "steel felling axe",
+        "ids": [28202],
+        "examine": "A woodcutter's felling axe.",
+        "cost": 330,
+        "toolTypes": ["WOODCUTTING_AXE"],
+        "minimumLevel": 6
+    },
+    {
+        "name": "black felling axe",
+        "ids": [28205],
+        "examine": "A sinister looking felling axe.",
+        "cost": 660,
+        "toolTypes": ["WOODCUTTING_AXE"],
+        "minimumLevel": 11
+    },
+    {
+        "name": "mithril felling axe",
+        "ids": [28208],
+        "examine": "A woodcutter's felling axe.",
+        "cost": 990,
+        "toolTypes": ["WOODCUTTING_AXE"],
+        "minimumLevel": 21
+    },
+    {
+        "name": "adamant felling axe",
+        "ids": [28211],
+        "examine": "A woodcutter's felling axe.",
+        "cost": 1980,
+        "toolTypes": ["WOODCUTTING_AXE"],
+        "minimumLevel": 31
+    },
+    {
+        "name": "rune felling axe",
+        "ids": [28214],
+        "examine": "A powerful felling axe.",
+        "cost": 3960,
+        "toolTypes": ["WOODCUTTING_AXE"],
+        "minimumLevel": 41
+    },
+    {
+        "name": "dragon felling axe",
+        "ids": [28217],
+        "examine": "A very powerful felling axe.",
+        "cost": 11880,
+        "toolTypes": ["WOODCUTTING_AXE"],
+        "minimumLevel": 61
+    },
+    {
+        "name": "3rd age felling axe",
+        "ids": [28226],
+        "examine": "A beautifully crafted felling axe, shaped by ancient smiths.",
+        "cost": 11880,
+        "toolTypes": ["WOODCUTTING_AXE"],
+        "minimumLevel": 61
+    },
+    {
+        "name": "crystal felling axe",
+        "ids": [28220, 28223],
+        "examine": "A very powerful felling axe.",
+        "cost": 19800,
+        "toolTypes": ["WOODCUTTING_AXE"],
+        "minimumLevel": 71
     }
 ]

@@ -29,7 +29,48 @@ public final class TimeScapeInteractionGuard {
 			return false;
 		}
 
-		return !"take".equalsIgnoreCase(option) && !"drop".equalsIgnoreCase(option);
+		return !isAllowedLockedItemOption(option, true);
+	}
+
+	/** Returns whether an inventory option should be removed for a locked item. */
+	public static boolean shouldHideLockedInventoryOption(MenuAction action, String option) {
+		if (action == MenuAction.CANCEL || isRuneLiteAction(action)) {
+			return false;
+		}
+
+		return !isAllowedLockedItemOption(option, false);
+	}
+
+	/**
+	 * Returns whether a menu action is the standard interaction used to chop a
+	 * tree.
+	 */
+	public static boolean isWoodcuttingAction(MenuAction action, String option) {
+		if (!"chop down".equalsIgnoreCase(option)) {
+			return false;
+		}
+
+		switch (action) {
+			case GAME_OBJECT_FIRST_OPTION:
+			case GAME_OBJECT_SECOND_OPTION:
+			case GAME_OBJECT_THIRD_OPTION:
+			case GAME_OBJECT_FOURTH_OPTION:
+			case GAME_OBJECT_FIFTH_OPTION:
+				return true;
+			default:
+				return false;
+		}
+	}
+
+	private static boolean isAllowedLockedItemOption(String option, boolean allowTake) {
+		if (option == null) {
+			return false;
+		}
+
+		return (allowTake && "take".equalsIgnoreCase(option))
+				|| "drop".equalsIgnoreCase(option)
+				|| "destroy".equalsIgnoreCase(option)
+				|| "examine".equalsIgnoreCase(option);
 	}
 
 	private static boolean isRuneLiteAction(MenuAction action) {

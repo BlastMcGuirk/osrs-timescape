@@ -12,11 +12,14 @@ import java.awt.Font;
 import java.awt.GridLayout;
 import java.awt.Dimension;
 import java.awt.Graphics2D;
+import java.awt.Point;
+import java.awt.Rectangle;
 import java.awt.event.MouseAdapter;
 import java.awt.event.MouseEvent;
 import java.awt.image.BufferedImage;
 import java.util.Collections;
 import java.util.HashSet;
+import java.util.List;
 import java.util.Set;
 import java.util.function.Consumer;
 import java.util.function.IntConsumer;
@@ -29,8 +32,12 @@ import javax.swing.JLabel;
 import javax.swing.JOptionPane;
 import javax.swing.JPanel;
 import javax.swing.JScrollPane;
+import javax.swing.JTextArea;
 import javax.swing.JTextField;
+import javax.swing.Scrollable;
+import javax.swing.ScrollPaneConstants;
 import javax.swing.SwingConstants;
+import javax.swing.SwingUtilities;
 import javax.swing.event.DocumentEvent;
 import javax.swing.event.DocumentListener;
 import net.runelite.client.ui.ColorScheme;
@@ -54,7 +61,8 @@ public final class TimeScapePanel extends PluginPanel {
 	private final JLabel modeLabel = new JLabel("", SwingConstants.CENTER);
 	private final JLabel timeLabel = new JLabel("00:00:00", SwingConstants.CENTER);
 	private final JTextField searchField = new JTextField();
-	private final JPanel resultsPanel = new JPanel();
+	private final JPanel resultsPanel = new ViewportWidthPanel();
+	private final JScrollPane catalogScrollPane = new JScrollPane(resultsPanel);
 	private final ItemCatalog itemCatalog;
 	private final ItemManager itemManager;
 	private final IntConsumer purchaseItem;
@@ -71,6 +79,7 @@ public final class TimeScapePanel extends PluginPanel {
 			ItemCatalog itemCatalog,
 			ItemManager itemManager,
 			IntConsumer purchaseItem) {
+		super(false);
 		this.itemCatalog = itemCatalog;
 		this.itemManager = itemManager;
 		this.purchaseItem = purchaseItem;
@@ -201,6 +210,7 @@ public final class TimeScapePanel extends PluginPanel {
 			searchField.requestFocusInWindow();
 			invalidateCatalogResults();
 			refreshCatalogResults();
+			resetCatalogScrollPosition();
 		});
 		controls.add(catalogButton);
 
@@ -235,10 +245,10 @@ public final class TimeScapePanel extends PluginPanel {
 		catalogPanel.add(header, BorderLayout.NORTH);
 
 		resultsPanel.setLayout(new BoxLayout(resultsPanel, BoxLayout.Y_AXIS));
-		JScrollPane scrollPane = new JScrollPane(resultsPanel);
-		scrollPane.setBorder(BorderFactory.createEmptyBorder());
-		scrollPane.getVerticalScrollBar().setUnitIncrement(16);
-		catalogPanel.add(scrollPane, BorderLayout.CENTER);
+		catalogScrollPane.setBorder(BorderFactory.createEmptyBorder());
+		catalogScrollPane.setHorizontalScrollBarPolicy(ScrollPaneConstants.HORIZONTAL_SCROLLBAR_NEVER);
+		catalogScrollPane.getVerticalScrollBar().setUnitIncrement(16);
+		catalogPanel.add(catalogScrollPane, BorderLayout.CENTER);
 
 		searchField.getDocument().addDocumentListener(new DocumentListener() {
 			@Override
@@ -262,6 +272,11 @@ public final class TimeScapePanel extends PluginPanel {
 	private void searchChanged() {
 		invalidateCatalogResults();
 		refreshCatalogResults();
+		resetCatalogScrollPosition();
+	}
+
+	private void resetCatalogScrollPosition() {
+		SwingUtilities.invokeLater(() -> catalogScrollPane.getViewport().setViewPosition(new Point(0, 0)));
 	}
 
 	/**
@@ -282,8 +297,9 @@ public final class TimeScapePanel extends PluginPanel {
 		}
 
 		String query = searchField.getText().trim();
+		List<TimeScapeItem> matchingItems = itemCatalog.search(query);
 		Set<Integer> affordableItems = new HashSet<>();
-		for (TimeScapeItem item : itemCatalog.search(query)) {
+		for (TimeScapeItem item : matchingItems) {
 			if (item.getCost() <= remainingMillis / 1_000L) {
 				affordableItems.add(item.getCanonicalId());
 			}
@@ -302,7 +318,7 @@ public final class TimeScapePanel extends PluginPanel {
 			resultsPanel.add(Box.createVerticalStrut(12));
 			resultsPanel.add(prompt);
 		} else {
-			for (TimeScapeItem item : itemCatalog.search(query)) {
+			for (TimeScapeItem item : matchingItems) {
 				resultsPanel.add(createItemRow(item));
 				resultsPanel.add(Box.createVerticalStrut(4));
 			}
@@ -326,18 +342,30 @@ public final class TimeScapePanel extends PluginPanel {
 				? Long.MAX_VALUE
 				: item.getCost() * 1_000L;
 		boolean affordable = remainingMillis >= costMillis;
-		JPanel row = new JPanel(new BorderLayout(8, 0));
+		JPanel row = new JPanel(new BorderLayout(8, 0)) {
+			@Override
+			public Dimension getMaximumSize() {
+				return new Dimension(Integer.MAX_VALUE, getPreferredSize().height);
+			}
+		};
 		row.setBackground(purchased ? PURCHASED_BACKGROUND : ColorScheme.DARKER_GRAY_COLOR);
 		row.setBorder(BorderFactory.createEmptyBorder(7, 7, 7, 7));
-		row.setMaximumSize(new Dimension(Integer.MAX_VALUE, 56));
+		row.setMinimumSize(new Dimension(0, 0));
 
 		JLabel imageLabel = new JLabel();
 		imageLabel.setPreferredSize(new Dimension(36, 36));
 		itemManager.getImage(item.getCanonicalId()).addTo(imageLabel);
 		row.add(imageLabel, BorderLayout.WEST);
 
-		JLabel nameLabel = new JLabel(item.getName());
+		JTextArea nameLabel = new JTextArea(item.getName());
 		nameLabel.setFont(FontManager.getRunescapeBoldFont());
+		nameLabel.setEditable(false);
+		nameLabel.setFocusable(false);
+		nameLabel.setLineWrap(true);
+		nameLabel.setWrapStyleWord(true);
+		nameLabel.setOpaque(false);
+		nameLabel.setBorder(null);
+		nameLabel.setMinimumSize(new Dimension(0, 0));
 		nameLabel.setToolTipText(item.getExamine());
 		row.add(nameLabel, BorderLayout.CENTER);
 
@@ -414,5 +442,32 @@ public final class TimeScapePanel extends PluginPanel {
 		timeLabel.setText(TimeScapeOverlay.formatTime(remainingMillis));
 		timeLabel.setForeground(status == TimeScapeStatus.EXPIRED ? new Color(220, 70, 70) : Color.WHITE);
 		refreshCatalogResults();
+	}
+
+	private static final class ViewportWidthPanel extends JPanel implements Scrollable {
+		@Override
+		public Dimension getPreferredScrollableViewportSize() {
+			return getPreferredSize();
+		}
+
+		@Override
+		public int getScrollableUnitIncrement(Rectangle visibleRect, int orientation, int direction) {
+			return 16;
+		}
+
+		@Override
+		public int getScrollableBlockIncrement(Rectangle visibleRect, int orientation, int direction) {
+			return Math.max(16, visibleRect.height - 16);
+		}
+
+		@Override
+		public boolean getScrollableTracksViewportWidth() {
+			return true;
+		}
+
+		@Override
+		public boolean getScrollableTracksViewportHeight() {
+			return false;
+		}
 	}
 }
