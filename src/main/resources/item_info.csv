@@ -1,0 +1,96 @@
+name,ids,cost,types,minimumLevel
+Bronze axe,1351,60,AXE,1
+Iron axe,1349,180,AXE,1
+Steel axe,1353,300,AXE,6
+Black axe,1361,600,AXE,11
+Mithril axe,1355,900,AXE,21
+Adamant axe,1357,1800,AXE,31
+Rune axe,1359,3600,AXE,41
+Gilded axe,23279,3600,AXE,41
+Dragon axe,"6739,25378,30352",10800,AXE,61
+3rd age axe,20011,10800,AXE,61
+Infernal axe,"13241,13242,25066,25371,30347,30348",14400,AXE,61
+Crystal axe,"23673,23675",18000,AXE,71
+Bronze felling axe,28196,66,AXE,1
+Iron felling axe,28199,198,AXE,1
+Steel felling axe,28202,330,AXE,6
+Black felling axe,28205,660,AXE,11
+Mithril felling axe,28208,990,AXE,21
+Adamant felling axe,28211,1980,AXE,31
+Rune felling axe,28214,3960,AXE,41
+Dragon felling axe,28217,11880,AXE,61
+3rd age felling axe,28226,11880,AXE,61
+Crystal felling axe,"28220,28223",19800,AXE,71
+Logs,1511,60,,
+Achey tree logs,2862,60,,
+Oak logs,1521,600,,
+Willow logs,1519,1800,,
+Teak logs,6333,3600,,
+Juniper logs,13355,600,,
+Maple logs,1517,3600,,
+Bark,3239,3600,,
+Mahogany logs,6332,10800,,
+Arctic pine logs,10810,600,,
+Yew logs,1515,14400,,
+Blisterwood logs,24691,3600,,
+Sulliuscep cap,21626,3600,,
+Camphor logs,32904,14400,,
+Magic logs,1513,28800,,
+Bucket of bloodwood sap,33539,36000,,
+Ironwood logs,32907,28800,,
+Demon tear,31111,10800,,
+Redwood logs,19669,36000,,
+Rosewood logs,32910,36000,,
+Machete,975,,AXE,1
+Opal machete,6313,,AXE,1
+Jade machete,6315,,AXE,1
+Red topaz machete,6317,,AXE,1
+Lumberjack hat,10941,,,
+Lumberjack top,10939,,,
+Lumberjack legs,10940,,,
+Lumberjack boots,10933,,,
+Forestry hat,28173,,,
+Forestry top,28169,,,
+Forestry legs,28171,,,
+Forestry boots,28175,,,
+Twitcher's gloves,28630,,,
+Strung rabbit foot,10132,,,
+Woodcutting cape,"9808,9807",,,
+Forestry kit,28136,,,
+Log basket,"28140,28142",,,
+Secateurs attachment,28161,,,
+Nature offerings,28152,,,
+Forestry basket,"28143,28145",,,
+Bronze pickaxe,1265,60,PICKAXE,1
+Iron pickaxe,"1267,11721",180,PICKAXE,1
+Steel pickaxe,1269,300,PICKAXE,6
+Black pickaxe,12297,600,PICKAXE,11
+Mithril pickaxe,1273,900,PICKAXE,21
+Adamant pickaxe,1271,1800,PICKAXE,31
+Rune pickaxe,"1275,11719",3600,PICKAXE,41
+Gilded pickaxe,23276,3600,PICKAXE,41
+Dragon pickaxe,"11920,27695,23677,25376,30351,12797,12800",10800,PICKAXE,61
+3rd age pickaxe,20014,10800,PICKAXE,61
+Infernal pickaxe,"13243,13244,30345,30346,25063,25369",14400,PICKAXE,61
+Crystal pickaxe,"23680,23682",18000,PICKAXE,71
+Clay,,,,
+Rune essence,,,,
+Copper,,,,
+Tin,,,,
+Limestone,,,,
+Stardust,,,,
+Blurite,,,,
+Barronite,,,,
+Iron,,,,
+Daeyalt,,,,
+Silver,,,,
+Volcanic ash,,,,
+Lead,,,,
+Pure essence,,,,
+Coal,,,,
+Pay-dirt,,,,
+Sandstone,,,,
+Dense essence block,,,,
+Gold,,,,
+Blessed bone shards,,,,
+Calcified deposit,,,,

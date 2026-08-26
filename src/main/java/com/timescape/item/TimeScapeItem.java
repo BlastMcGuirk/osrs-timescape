@@ -11,7 +11,6 @@ import java.util.List;
 public final class TimeScapeItem {
     private String name;
     private List<Integer> ids;
-    private String examine;
     private long cost;
     private List<ToolType> toolTypes;
     private Integer minimumLevel;
@@ -22,10 +21,6 @@ public final class TimeScapeItem {
 
     List<Integer> getIds() {
         return ids;
-    }
-
-    public String getExamine() {
-        return examine;
     }
 
     public long getCost() {

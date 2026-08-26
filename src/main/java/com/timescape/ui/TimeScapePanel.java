@@ -366,7 +366,6 @@ public final class TimeScapePanel extends PluginPanel {
 		nameLabel.setOpaque(false);
 		nameLabel.setBorder(null);
 		nameLabel.setMinimumSize(new Dimension(0, 0));
-		nameLabel.setToolTipText(item.getExamine());
 		row.add(nameLabel, BorderLayout.CENTER);
 
 		JPanel purchasePanel = new JPanel();
